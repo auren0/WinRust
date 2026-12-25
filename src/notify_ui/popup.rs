@@ -69,8 +69,8 @@ unsafe fn n_text(dc: HDC, text: &str, b: Box4, s: f32, size: f32, wt: i32, color
     let of = SelectObject(dc, f);
     SetTextColor(dc, color);
     SetBkMode(dc, TRANSPARENT as i32);
-    let mut r = RECT { left: spx(s, b[0]), top: spx(s, b[1]), right: spx(s, b[2]), bottom: spx(s, b[3]) };
-    DrawTextW(dc, wide(text).as_ptr(), -1, &mut r, flags | DT_NOPREFIX);
+    let r = RECT { left: spx(s, b[0]), top: spx(s, b[1]), right: spx(s, b[2]), bottom: spx(s, b[3]) };
+    winrust_common::dwrite::draw_text(dc, text, r, color, flags | DT_NOPREFIX);
     SelectObject(dc, of);
     DeleteObject(f);
 }

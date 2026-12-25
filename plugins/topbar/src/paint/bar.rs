@@ -22,6 +22,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
     // Keep the other pixels and the animation timers from the last full frame.
     if previous == FRAME.get().bmp && !vert() && super::strip::repaint(hwnd, wdc, dc, bits, cr, ps.rcPaint, alpha) { EndPaint(hwnd, &ps); return; }
     BUSY.set(false);
+    let _digits = winrust_common::dwrite::tabular_scope(); // the clock keeps its width from second to second
     if style().glass() && !bits.is_null() {
         std::slice::from_raw_parts_mut(bits, (cr.right * h) as usize).fill(0);
     }

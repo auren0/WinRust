@@ -214,6 +214,7 @@ pub(super) fn clock_w() -> i32 {
 pub(super) fn clock_width_for(dock: bool) -> i32 {
     unsafe {
         let [f_txt, f_small, _, f_bold] = bar_fonts();
+        let _digits = winrust_common::dwrite::tabular_scope(); // measured as the bar draws it
         let dc = CreateCompatibleDC(null_mut());
         if dock {
             let w = text_size(dc, f_txt, &mac::clock_line()).0 + 2 * sc(10);

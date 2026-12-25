@@ -6,7 +6,7 @@ pub(crate) const ACCENT: u32 = rgb(206, 66, 43);
 
 // ---------- drawing ----------
 //
-// One back buffer per paint: GDI+ for the anti-aliased shapes, then GDI (ClearType) for text on top.
+// One back buffer per paint: GDI+ for the anti-aliased shapes, then DirectWrite (ClearType) for text on top.
 
 pub(crate) fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
@@ -92,8 +92,8 @@ impl Ui {
         let of = SelectObject(self.dc, f);
         SetTextColor(self.dc, color);
         SetBkMode(self.dc, TRANSPARENT as i32);
-        let mut r = RECT { left: self.px(b[0]), top: self.px(b[1]), right: self.px(b[2]), bottom: self.px(b[3]) };
-        DrawTextW(self.dc, wide(s).as_ptr(), -1, &mut r, flags | DT_NOPREFIX);
+        let r = RECT { left: self.px(b[0]), top: self.px(b[1]), right: self.px(b[2]), bottom: self.px(b[3]) };
+        winrust_common::dwrite::draw_text(self.dc, s, r, color, flags | DT_NOPREFIX);
         SelectObject(self.dc, of);
         DeleteObject(f);
     }
@@ -104,11 +104,10 @@ impl Ui {
     pub(crate) unsafe fn width(&self, s: &str, size: f32, weight: i32) -> f32 {
         let f = self.font(size, weight, winrust_common::style::sans_face());
         let of = SelectObject(self.dc, f);
-        let mut r: RECT = zeroed();
-        DrawTextW(self.dc, wide(s).as_ptr(), -1, &mut r, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+        let (w, _) = winrust_common::dwrite::measure_text(self.dc, s, 0, DT_SINGLELINE | DT_NOPREFIX);
         SelectObject(self.dc, of);
         DeleteObject(f);
-        r.right as f32 / self.s
+        w as f32 / self.s
     }
 }
 

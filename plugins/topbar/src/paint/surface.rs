@@ -152,8 +152,9 @@ pub(crate) unsafe fn bar_fonts() -> [HFONT; 4] {
     });
     let (face, gface) = (wide(ui_face()), wide(winrust_common::style::icon_face()));
     let font = |f: &[u16], px: f32, wt: i32| CreateFontW(-((px * SCALE.get()).round() as i32).max(1), 0, 0, 0, wt, 0, 0, 0, 1, 0, 0, 5, 0, f.as_ptr());
-    let (txt, small) = ((13 * pct / 100) as f32 * kt, (12 * pct / 100) as f32 * kt);
-    let fonts = [font(&face, txt, 400), font(&face, small, 400), font(&gface, (16.0 * kg).round(), 400), font(&face, txt, 600)];
+    let [txt_px, small_px, bold_px] = crate::fonts::bar_text_px(ui_face());
+    let px = |n: i32| (n * pct / 100) as f32 * kt;
+    let fonts = [font(&face, px(txt_px), 400), font(&face, px(small_px), 400), font(&gface, (16.0 * kg).round(), 400), font(&face, px(bold_px), 600)];
     FONTS.set([(fonts, key), recent]);
     fonts
 }

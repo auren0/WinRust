@@ -111,10 +111,11 @@ impl Engine {
         }
         let face_w: Vec<u16> = key.spec.face.encode_utf16().chain([0]).collect();
         let style = if key.spec.italic { DWRITE_FONT_STYLE_ITALIC } else { DWRITE_FONT_STYLE_NORMAL };
+        let carried = super::embedded::collection_for(&face_w);
         let fmt = unsafe {
             self.dw.CreateTextFormat(
                 PCWSTR(face_w.as_ptr()),
-                None,
+                carried.as_ref(),
                 DWRITE_FONT_WEIGHT(key.spec.weight),
                 style,
                 DWRITE_FONT_STRETCH_NORMAL,

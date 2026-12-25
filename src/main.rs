@@ -250,10 +250,10 @@ fn refresh() {
 // Initialized when the window opens. Refreshing installed state preserves the user's checkbox choices.
 static SELECTED: [AtomicBool; PLUGINS.len()] = [const { AtomicBool::new(false) }; PLUGINS.len()];
 static MSG: Mutex<(String, bool)> = Mutex::new((String::new(), true));
-thread_local! { static SETTINGS: Cell<Option<usize>> = const { Cell::new(None) }; } // plugin whose settings panel is open
-thread_local! { static HOVER: Cell<Option<usize>> = const { Cell::new(None) }; }
+thread_local! { static SETTINGS: Cell<Option<usize>> = const { Cell::new(None) }; static HOVER: Cell<Option<usize>> = const { Cell::new(None) }; } // SETTINGS: plugin whose panel is open
 
 fn main() {
+    unsafe { winrust_common::dwrite::load_inter() }; // the same font as the bar, in every window
     let args: Vec<String> = winrust_common::launch::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("--apply-uri") {
         let raw = args.get(1).map(String::as_str).unwrap_or("");

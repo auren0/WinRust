@@ -16,12 +16,13 @@ use windows_sys::Win32::Graphics::Gdi::{
 };
 
 use super::engine::{is_premultiplied, with_engine};
+use super::tabular;
 use super::{FontSpec, FormatKey, colorref_to_rgb, parse_flags};
 
 struct Label {
     font: windows_sys::Win32::Graphics::Gdi::HGDIOBJ, area: RECT, rgb: u32, style: u32,
     rect: D2D_RECT_F, clip: D2D_RECT_F, color: D2D1_COLOR_F,
-    format: IDWriteTextFormat, flags: D2D1_DRAW_TEXT_OPTIONS, text: Vec<u16>,
+    format: IDWriteTextFormat, flags: D2D1_DRAW_TEXT_OPTIONS, text: Vec<u16>, tabular: bool,
 }
 
 thread_local! {
@@ -144,7 +145,7 @@ pub unsafe fn draw_text_clipped(
                 frame.labels.push(Label {
                     font: unsafe { GetCurrentObject(dc, OBJ_FONT as u32) }, area: r, rgb: color, style: flags,
                     rect: D2D_RECT_F { left: r.left as _, top: r.top as _, right: r.right as _, bottom: r.bottom as _ },
-                    clip: visible, color: d2d_col, format: fmt.clone(), flags: opts, text: text.encode_utf16().collect(),
+                    clip: visible, color: d2d_col, format: fmt.clone(), flags: opts, text: text.encode_utf16().collect(), tabular: tabular::active(),
                 });
             }
             true
@@ -157,7 +158,9 @@ pub unsafe fn draw_text_clipped(
         unsafe {
             rt.BeginDraw();
             brush.SetColor(&d2d_col);
-            rt.DrawText(&utf16, &fmt, &dr, brush, opts, DWRITE_MEASURING_MODE_NATURAL);
+            if !(tabular::active() && tabular::draw(&eng.dw, rt, brush, &utf16, &fmt, &dr, opts)) {
+                rt.DrawText(&utf16, &fmt, &dr, brush, opts, DWRITE_MEASURING_MODE_NATURAL);
+            }
         }
         if unsafe { rt.EndDraw(None, None) }.is_err() {
             *slot = None; // recreate cleanly after GPU reset / RDP reconnect
@@ -190,6 +193,9 @@ pub unsafe fn measure_text(dc: HDC, text: &str, max_w: i32, flags: u32) -> (i32,
             let eng = slot.as_mut()?;
             let fmt = unsafe { eng.format(key) }?.clone();
             let layout = unsafe { eng.dw.CreateTextLayout(&utf16, &fmt, mw, 100_000.0) }.ok()?;
+            if tabular::active() {
+                tabular::set(&eng.dw, &layout, utf16.len());
+            }
             let mut m = DWRITE_TEXT_METRICS::default();
             unsafe { layout.GetMetrics(&mut m) }.ok()?;
             Some((m.widthIncludingTrailingWhitespace.ceil() as i32, m.height.ceil() as i32))

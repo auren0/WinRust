@@ -332,6 +332,7 @@ fn secondary_clock_fits_both_lines_at_each_scale() {
                 let (texts, width) = (clock_texts(), clock_w());
                 if clock_texts() == texts { break (texts, width); } // else the clock ticked in between
             };
+            let _digits = winrust_common::dwrite::tabular_scope(); // the painter's digits, all of one width
             let required = clock_cell_w(text_size(dc, bold, &texts.0).0, text_size(dc, small, &texts.1).0);
             DeleteDC(dc);
             assert_eq!(width - sc(6), required, "secondary clock at {scale}x");

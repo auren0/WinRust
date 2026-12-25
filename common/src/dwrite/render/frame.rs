@@ -46,7 +46,9 @@ pub unsafe fn finish_text_frame() {
             for item in &frame.labels {
                 rt.PushAxisAlignedClip(&item.clip, windows::Win32::Graphics::Direct2D::D2D1_ANTIALIAS_MODE_ALIASED);
                 brush.SetColor(&item.color);
-                rt.DrawText(&item.text, &item.format, &item.rect, brush, item.flags, DWRITE_MEASURING_MODE_NATURAL);
+                if !(item.tabular && tabular::draw(&e.dw, rt, brush, &item.text, &item.format, &item.rect, item.flags)) {
+                    rt.DrawText(&item.text, &item.format, &item.rect, brush, item.flags, DWRITE_MEASURING_MODE_NATURAL);
+                }
                 rt.PopAxisAlignedClip();
             }
             if rt.EndDraw(None, None).is_err() { *slot = None; return false; }

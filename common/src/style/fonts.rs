@@ -113,15 +113,29 @@ fn windows_face() -> &'static str {
     face.get_or_insert_with(|| system_font_substitute().or_else(windows_message_face).unwrap_or("Segoe UI"))
 }
 
-/// Keep explicit WinRust and FontSubstitutes overrides. Use the Windows message font otherwise,
-/// retaining the variable face on Windows 11 for the stock Segoe UI setting.
+/// The sans face a program carries inside itself and has registered (topbar: Inter).
+static CARRIED: std::sync::OnceLock<&str> = std::sync::OnceLock::new();
+
+/// Makes `face` this program's sans wherever Windows' stock one would be used.
+pub fn use_embedded_sans(face: &'static str) {
+    let _ = CARRIED.set(face);
+}
+
+/// Keep explicit WinRust and FontSubstitutes overrides, and a Windows message font other than the stock one. In place of
+/// the stock one: the face the program carries, else the variable face on Windows 11.
 pub fn sans_face() -> &'static str {
     if let Some(custom) = custom_ui_font() {
         return intern_face(&custom);
     }
     static VARIABLE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let face = windows_face();
-    if face.eq_ignore_ascii_case("Segoe UI") && *VARIABLE.get_or_init(|| font_file("SegUIVar.ttf")) { "Segoe UI Variable Text" } else { face }
+    if !face.eq_ignore_ascii_case("Segoe UI") {
+        return face;
+    }
+    if let Some(carried) = CARRIED.get() {
+        return carried;
+    }
+    if *VARIABLE.get_or_init(|| font_file("SegUIVar.ttf")) { "Segoe UI Variable Text" } else { face }
 }
 
 /// The macOS style's font: explicit WinRust Settings font when `font == 3` ("Other"), else Inter (the open-source

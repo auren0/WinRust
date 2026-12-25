@@ -144,6 +144,7 @@ thread_local! {
 /// (x, then y from the cell's top) and its size. Measured again only when the fonts, battery or devices change.
 pub(crate) unsafe fn status() -> (Status, [i32; 4]) {
     let [_, f_small, f_glyph, _] = bar_fonts();
+    let _digits = winrust_common::dwrite::tabular_scope();
     let pct = BAT.get().0;
     let devs = crate::devbat::list();
     let u = side().1 * crate::SCALE.get();

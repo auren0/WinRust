@@ -39,7 +39,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `edits.rs` | Ctrl+Backspace for a plain `EDIT` field, which would type a small box instead |
 | `brightness.rs` | brightness of the built-in panel |
 | `mem.rs`, `eco.rs`, `audio.rs`, `utf16.rs` | memory lists, efficiency mode, Core Audio (feature `audio`), UTF-16 rules |
-| `dwrite/` | shared DirectWrite + Direct2D text rendering and measurement onto GDI DCs (`mod.rs`, `engine.rs`, `render.rs`, feature `dwrite`), with GDI fallback; `draw_runs` for many texts in one pass |
+| `dwrite/` | shared DirectWrite + Direct2D text rendering and measurement onto GDI DCs (`mod.rs`, `engine.rs`, `render.rs`, `embedded.rs` for fonts carried in an exe, `tabular.rs` for digits of one width, `inter.rs` carries Inter from `common/fonts/`, feature `dwrite`), with GDI fallback; `draw_runs` for many texts in one pass |
 
 ## Rules
 

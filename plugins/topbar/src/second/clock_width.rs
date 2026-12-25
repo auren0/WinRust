@@ -53,6 +53,7 @@ pub(super) fn clock_cell() -> i32 {
             return clock_width_for(false); // a font that cannot be read: no key, measured as before
         };
         let key = Key { scale: SCALE.get().to_bits(), fonts: [bold, small], texts: clock_texts() };
+        let _digits = winrust_common::dwrite::tabular_scope();
         WIDTH.with_borrow_mut(|c| {
             c.width(key, |k| {
                 let dc = CreateCompatibleDC(null_mut());

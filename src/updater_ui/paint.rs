@@ -83,8 +83,8 @@ unsafe fn draw_txt(dc: HDC, s: &str, b: Box4, size: f32, wt: i32, color: u32, fl
     let of = SelectObject(dc, f);
     SetTextColor(dc, color);
     SetBkMode(dc, TRANSPARENT as i32);
-    let mut r = RECT { left: px(b[0]), top: px(b[1]), right: px(b[2]), bottom: px(b[3]) };
-    DrawTextW(dc, wide(s).as_ptr(), -1, &mut r, flags | DT_NOPREFIX);
+    let r = RECT { left: px(b[0]), top: px(b[1]), right: px(b[2]), bottom: px(b[3]) };
+    winrust_common::dwrite::draw_text(dc, s, r, color, flags | DT_NOPREFIX);
     SelectObject(dc, of);
     DeleteObject(f);
 }
@@ -164,7 +164,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
     let ab = row_auto();
     round_box(g, ab, 6.0, auto_bg, BORDER);
     draw_txt(mem, t!("Автопроверка обновлений", "Automatic background checks", ja: "バックグラウンド自動確認", pt: "Verificação automática", zh: "后台自动检查", es: "Comprobación automática en segundo plano", de: "Automatische Hintergrundprüfung", fr: "Vérifications automatiques en arrière-plan", tr: "Arka planda otomatik denetim", tw: "背景自動檢查", ko: "백그라운드 자동 확인", uk: "Автоматична перевірка оновлень"), [36.0, ab[1] + 4.0, UW_W - 92.0, ab[1] + 24.0], 13.0, 600, TEXT, DT_LEFT | DT_SINGLELINE | DT_VCENTER);
-    draw_txt(mem, t!("При запуске и каждый час, когда есть интернет (без значка в трее)", "At boot and hourly when online (no tray icon)", ja: "起動時とオンライン時に 1 時間ごと (トレイなし)", pt: "Ao iniciar e a cada hora quando online (sem ícone na bandeja)", zh: "启动时及联网后每小时检查（无托盘图标）", es: "Al iniciar y cada hora con conexión (sin icono en la bandeja)", de: "Beim Start und stündlich bei Verbindung (kein Tray-Symbol)", fr: "Au démarrage et toutes les heures en ligne (sans icône)", tr: "Açılışta ve çevrimiçiyken saatlik (tepsi simgesi yok)", tw: "開機時及連線後每小時檢查（無系統匣圖示）", ko: "부팅 시 및 온라인 상태일 때 매시간 (트레이 아이콘 없음)", uk: "Під час запуску та щогодини, коли є інтернет (без значка в треї)"), [36.0, ab[1] + 22.0, UW_W - 92.0, ab[1] + 41.0], 11.5, 400, DIM, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+    draw_txt(mem, t!("При запуске и каждый час, когда есть интернет (без значка в трее)", "At boot and hourly when online (no tray icon)", ja: "起動時とオンライン時に 1 時間ごと (トレイなし)", pt: "Ao iniciar e a cada hora quando online (sem ícone na bandeja)", zh: "启动时及联网后每小时检查（无托盘图标）", es: "Al iniciar y cada hora con conexión (sin icono en la bandeja)", de: "Beim Start und stündlich bei Verbindung (kein Tray-Symbol)", fr: "Au démarrage et toutes les heures en ligne (sans icône)", tr: "Açılışta ve çevrimiçiyken saatlik (tepsi simgesi yok)", tw: "開機時及連線後每小時檢查（無系統匣圖示）", ko: "부팅 시 및 온라인 상태일 때 매시간 (트레이 아이콘 없음)", uk: "Під час запуску та щогодини, коли є інтернет (без значка в треї)"), [36.0, ab[1] + 22.0, UW_W - 82.0, ab[1] + 41.0], 11.0, 400, DIM, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
     let tr = [UW_W - 76.0, ab[1] + 13.0, UW_W - 36.0, ab[1] + 31.0];
     round_box(g, tr, 9.0, if auto_on { ACCENT } else { rgb(70, 70, 70) }, if auto_on { ACCENT } else { BORDER });
     let kx = if auto_on { tr[2] - 11.0 } else { tr[0] + 11.0 };

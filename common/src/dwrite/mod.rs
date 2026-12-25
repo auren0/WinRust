@@ -5,9 +5,15 @@
 //! `ID2D1DCRenderTarget` + `IDWriteFactory`, and fall back cleanly to GDI `DrawTextW` if
 //! Direct2D/DirectWrite is unavailable or fails.
 
+mod embedded;
 mod engine;
 mod render;
+mod tabular;
+mod inter;
 
+pub use embedded::add_font;
+pub use inter::load_inter;
+pub use tabular::{TabularGuard, tabular_scope};
 pub use engine::{PremultipliedGuard, premultiplied_scope};
 pub use render::{Run, begin_text_frame, draw_runs, finish_text_frame, flush_text_frame, draw_text, draw_text_batch, draw_text_clipped, measure_text};
 
