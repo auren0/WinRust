@@ -122,6 +122,7 @@ mod preview_draw;
 mod preview_state;
 mod preview_click;
 mod preview_wnd;
+mod peek;
 pub(crate) mod thumbbar;
 
 pub(crate) use cards::paint;

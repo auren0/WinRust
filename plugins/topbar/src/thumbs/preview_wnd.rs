@@ -3,6 +3,7 @@
 use super::*;
 use super::preview_draw::{paint_pv, register_pv_cards, release_pv};
 use super::preview_state::{DRAG_CARD, HoldInput, HoldStep, PV, PV_AWAY, PV_BAR, PV_BTN, PV_GEN, PV_HOLD, PVWND, PreviewCard, PreviewHold, PvState, layout_pv_rects, step_hold, strip_flags};
+use super::peek;
 use super::thumbbar::{self, TbButton};
 use super::preview_click::release;
 
@@ -88,6 +89,7 @@ unsafe fn layout_with_media(pv: HWND, cards: Vec<PreviewCard>, cx: i32, media: V
     let epoch = PV_GEN.get().wrapping_add(1);
     PV_GEN.set(epoch);
     release_pv(&mut old);
+    peek::end(); // the cards move
     SetWindowRgn(pv, CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(18), rr(18)), 1);
     if let Some((bar, _)) = other {
         let x = (cx - w / 2).min(ml + scw - w - sc(4)).max(ml + sc(4));
@@ -115,6 +117,7 @@ pub(crate) fn preview_of() -> i32 {
 }
 
 pub(crate) unsafe fn hide_preview() {
+    peek::end();
     if DRAG_CARD.take().is_some() && GetCapture() == PVWND.get() { ReleaseCapture(); }
     let pv = PVWND.get();
     if !pv.is_null() && IsWindowVisible(pv) != 0 {
@@ -158,7 +161,10 @@ pub(crate) unsafe extern "system" fn pv_proc(hwnd: HWND, msg: u32, wp: WPARAM, l
                 InvalidateRect(hwnd, null(), 0);
             }
         }
-        WM_LBUTTONDOWN => super::preview_state::begin_drag(hwnd, x, y),
+        WM_LBUTTONDOWN => {
+            peek::end(); // a click or a drag: the real desktop
+            super::preview_state::begin_drag(hwnd, x, y)
+        }
         WM_CAPTURECHANGED | WM_CANCELMODE => {
             DRAG_CARD.set(None);
             if msg == WM_CANCELMODE && GetCapture() == hwnd { ReleaseCapture(); }
@@ -181,7 +187,15 @@ pub(crate) unsafe extern "system" fn pv_proc(hwnd: HWND, msg: u32, wp: WPARAM, l
             if ON_X.replace(on_x) != on_x || changed {
                 InvalidateRect(hwnd, null(), 0);
             }
+            if DRAG_CARD.get().is_none() {
+                let (r, windows) = PV.with_borrow(|p| card_at(&p.rects, x, y).map_or_else(|| (zeroed(), Vec::new()), |k| (p.rects[k], match &p.cards[k] {
+                    PreviewCard::Window(w) => vec![*w],
+                    PreviewCard::Group { members, .. } => members.iter().map(|m| m.0).collect(),
+                })));
+                peek::hover(hwnd, r, windows);
+            }
         }
+        WM_DESTROY => peek::end(),
         WM_LBUTTONUP | WM_MBUTTONUP => release(hwnd, msg, x, y),
         WM_TIMER if wp == 1 => {
             if DRAG_CARD.get().is_some() && GetCapture() == hwnd { return 0; }

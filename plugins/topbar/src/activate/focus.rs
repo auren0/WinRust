@@ -109,6 +109,11 @@ unsafe fn switch_to(w: HWND, fast: bool) {
     }
 }
 
+/// Whether the bar minimized `w` while it was maximized.
+pub(crate) fn noted_maximized(w: HWND) -> bool {
+    WAS_MAX.lock().unwrap_or_else(|e| e.into_inner()).contains(&(w as usize))
+}
+
 fn take_maximized(w: HWND) -> bool {
     let mut v = WAS_MAX.lock().unwrap_or_else(|e| e.into_inner());
     let Some(i) = v.iter().position(|&x| x == w as usize) else { return false };

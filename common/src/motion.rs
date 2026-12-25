@@ -6,6 +6,19 @@
 //! a system call each time, and a change in Settings shows up on the next frames.
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 
+/// A short fade.
+pub const FAST_MS: u64 = 120;
+
+/// 0..1: how much of `duration` ms `elapsed` ms are.
+pub fn progress(elapsed: u64, duration: u64) -> f32 {
+    (elapsed as f32 / duration.max(1) as f32).min(1.0)
+}
+
+/// Decelerating, for what arrives.
+pub fn ease_out(t: f32) -> f32 {
+    1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3)
+}
+
 static ON: AtomicBool = AtomicBool::new(true);
 static READ_AT: AtomicU64 = AtomicU64::new(0);
 
@@ -22,4 +35,15 @@ pub fn enabled() -> bool {
         READ_AT.store(now, Relaxed);
     }
     ON.load(Relaxed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn easing_starts_and_ends_in_place() {
+        assert_eq!((ease_out(0.0), ease_out(1.0), ease_out(7.0)), (0.0, 1.0, 1.0));
+        assert_eq!((progress(0, 100), progress(50, 100), progress(500, 100), progress(1, 0)), (0.0, 0.5, 1.0, 1.0));
+    }
 }

@@ -1,6 +1,14 @@
 //! topbar: the look files in %ProgramData%\WinRust. The bar runs elevated, so the ones it creates are read-only to the
 //! user's other programs; Settings (rust-settings) changes the look too, so users may write them (write only: not delete).
 
+/// Turns off DWM's own fades of one of our windows: they play on top of ours, and a window destroyed at the end of its
+/// fade flashed back for a frame.
+pub(crate) unsafe fn no_dwm_transitions(h: windows_sys::Win32::Foundation::HWND) {
+    use windows_sys::Win32::Graphics::Dwm::{DWMWA_TRANSITIONS_FORCEDISABLED, DwmSetWindowAttribute};
+    let on: i32 = 1;
+    DwmSetWindowAttribute(h, DWMWA_TRANSITIONS_FORCEDISABLED as u32, (&raw const on).cast(), 4);
+}
+
 /// A worker nobody waits for. False when Windows refuses the thread (memory runs short): `thread::spawn` panics then,
 /// and a panic ends the bar.
 pub(crate) fn spawn(f: impl FnOnce() + Send + 'static) -> bool {
