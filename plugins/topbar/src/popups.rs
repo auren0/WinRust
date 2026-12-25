@@ -169,7 +169,9 @@ pub(super) unsafe fn show_tip_at(s: String, cx: i32, buttons: bool, anchor: Opti
         GetMonitorInfoW(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), &mut mi);
         let (x, y) = anchor.position(mi.rcMonitor, w, h);
         SetWindowRgn(tw, CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(8), rr(8)), 1);
-        SetWindowPos(tw, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        crate::shared::show_painted(tw, || {
+            SetWindowPos(tw, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        });
     } else { place_tip(tw, w, h, cx, 8); }
     InvalidateRect(tw, null(), 1);
     true
@@ -207,7 +209,9 @@ unsafe fn place_tip(tw: HWND, w: i32, h: i32, cx: i32, rad: i32) {
     let (ml, mw, mt, mh) = (crate::barmon::left(), crate::barmon::width(), crate::barmon::top(), crate::barmon::height());
     if vert() {
         let y = (cx - h / 2).min(mt + mh - h - sc(4)).max(mt + sc(4));
-        SetWindowPos(tw, HWND_TOPMOST, side_x(w), y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        crate::shared::show_painted(tw, || {
+            SetWindowPos(tw, HWND_TOPMOST, side_x(w), y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        });
         return;
     }
     // The dock is down (over an app that fills the screen, or a film): a readout over where its symbol would be hangs
@@ -215,11 +219,15 @@ unsafe fn place_tip(tw: HWND, w: i32, h: i32, cx: i32, rad: i32) {
     let bar = BAR.load(Relaxed) as HWND;
     let up = !mac_dock() || (IsWindowVisible(bar) != 0 && BAR_P.get() > 0.0);
     if let Some(y) = tip_resting_y(up, shelf::top(), mt + mh, h, sc(6)) {
-        SetWindowPos(tw, HWND_TOPMOST, ml + (mw - w) / 2, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        crate::shared::show_painted(tw, || {
+            SetWindowPos(tw, HWND_TOPMOST, ml + (mw - w) / 2, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        });
         return;
     }
     let x = (cx - w / 2).min(ml + mw - w - sc(4)).max(ml + sc(4));
-    SetWindowPos(tw, HWND_TOPMOST, x, if at_top() { mt + bar_h() - bar_off() + sc(6) } else { bar_top() + bar_off() - h - sc(6) }, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    crate::shared::show_painted(tw, || {
+        SetWindowPos(tw, HWND_TOPMOST, x, if at_top() { mt + bar_h() - bar_off() + sc(6) } else { bar_top() + bar_off() - h - sc(6) }, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    });
 }
 
 /// The pointer is still about where the switcher found it: a hand resting on the mouse while typing Alt+Tab nudges it a

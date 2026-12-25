@@ -138,6 +138,7 @@ fn pinned_preview_waits_for_release_then_dismisses_cleanly() {
     assert_eq!(step_hold(PreviewHold::WaitingRelease, 0, 120, HoldInput { inside: true, ..idle }), HoldStep::Keep(PreviewHold::Hover, 0));
     assert_eq!(step_hold(PreviewHold::WaitingRelease, 0, 120, idle), HoldStep::Keep(PreviewHold::Pinned(42), 0));
     // pinned stays visible well past the 300 ms hover grace period until the pointer enters or the user dismisses it
+    assert_eq!(step_hold(PreviewHold::Hover, 0, 120, HoldInput { inside: true, esc: true, ..idle }), HoldStep::Hide);
     assert_eq!(step_hold(PreviewHold::Pinned(42), 0, 5_000, idle), HoldStep::Keep(PreviewHold::Pinned(42), 0));
     assert_eq!(step_hold(PreviewHold::Pinned(42), 0, 5_100, HoldInput { down: true, ..idle }), HoldStep::Hide);
     assert_eq!(step_hold(PreviewHold::Pinned(42), 0, 5_100, HoldInput { fg: 99, ..idle }), HoldStep::Hide);

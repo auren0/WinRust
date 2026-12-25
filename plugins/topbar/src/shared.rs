@@ -54,3 +54,21 @@ pub(crate) fn let_users_write() {
         }
     });
 }
+
+/// Shows a window of ours without the white (or black) flash of one that is on screen before it has painted: it is
+/// shown cloaked (the compositor keeps it off screen), painted, and only then uncloaked. A window already on screen is
+/// just shown.
+pub(crate) unsafe fn show_painted(h: windows_sys::Win32::Foundation::HWND, show: impl FnOnce()) {
+    use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAK, DwmFlush, DwmSetWindowAttribute};
+    use windows_sys::Win32::Graphics::Gdi::{RDW_ALLCHILDREN, RDW_INVALIDATE, RDW_UPDATENOW, RedrawWindow};
+    use windows_sys::Win32::UI::WindowsAndMessaging::IsWindowVisible;
+    if IsWindowVisible(h) != 0 {
+        return show();
+    }
+    let cloak = |on: i32| DwmSetWindowAttribute(h, DWMWA_CLOAK as u32, (&raw const on).cast(), 4);
+    cloak(1);
+    show();
+    RedrawWindow(h, std::ptr::null(), std::ptr::null_mut(), RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN);
+    DwmFlush(); // the painted frame is with the compositor
+    cloak(0);
+}

@@ -208,6 +208,7 @@ mod clock_width;
 mod draw;
 mod layout;
 mod monitors;
+mod settle;
 mod wnd;
 #[cfg(test)]
 mod second_tests;
@@ -215,6 +216,7 @@ mod second_tests;
 pub use monitors::others;
 pub(crate) use layout::{button_at_cursor, tray_icon_rects};
 pub(crate) use monitors::{drifted, invalidate, invalidate_widgets, release, repair_work_areas, reserved_work_area, restore_work_areas, sync, update};
+pub(crate) use settle::waiting;
 
 /// The rectangle of the bar `hwnd` on the screen and that of its monitor, None for a window that is not one of these bars.
 pub(crate) unsafe fn bar_and_monitor(hwnd: HWND) -> Option<(RECT, [i32; 4])> {

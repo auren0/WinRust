@@ -72,7 +72,9 @@ pub(super) fn step_hold(hold: PreviewHold, away: u64, now: u64, i: HoldInput) ->
     }
     match hold {
         PreviewHold::Hover => {
-            if i.inside || i.on_btn {
+            if i.esc {
+                HoldStep::Hide // Esc closes the previews like every other popup of the bar
+            } else if i.inside || i.on_btn {
                 HoldStep::Keep(PreviewHold::Hover, 0)
             } else if away == 0 {
                 HoldStep::Keep(PreviewHold::Hover, now)

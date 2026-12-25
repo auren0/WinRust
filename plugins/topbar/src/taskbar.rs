@@ -5,9 +5,13 @@ use super::*;
 
 thread_local! {
     // the state last asked of each Explorer taskbar window (ABM_SETSTATE): a taskbar that did not take it is not asked
-    // again on every tick (#1778)
-    static ASKED: RefCell<HashMap<isize, usize>> = RefCell::new(HashMap::new());
+    // again on every tick (#1778). With when it was asked and whether it took it
+    static ASKED: RefCell<HashMap<isize, (usize, std::time::Instant, bool)>> = RefCell::new(HashMap::new());
 }
+
+/// A state that was taken and then lost again is not sent again sooner than this: a taskbar whose answer comes and goes
+/// (a capture overlay over it) was asked over and over, and each ask showed the taskbars back over the bars.
+const ASK_AGAIN: std::time::Duration = std::time::Duration::from_secs(3);
 
 pub(super) unsafe fn set_state(hwnd: HWND, state: usize) {
     let mut ab: APPBARDATA = zeroed();
@@ -43,11 +47,11 @@ unsafe fn taskbar_state(hwnd: HWND) -> usize {
 unsafe fn ask_state(hwnd: HWND, want: usize) {
     let cur = taskbar_state(hwnd);
     let asked = ASKED.with_borrow(|m| m.get(&(hwnd as isize)).copied());
-    if let Some(s) = state_to_set(cur, want, asked) {
-        ASKED.with_borrow_mut(|m| { m.insert(hwnd as isize, s); });
+    if let Some(s) = state_to_set(cur, want, asked.and_then(|(s, at, took)| (!took || at.elapsed() < ASK_AGAIN).then_some(s))) {
+        ASKED.with_borrow_mut(|m| { m.insert(hwnd as isize, (s, std::time::Instant::now(), false)); });
         set_state(hwnd, s);
     } else if mode_bits(cur) == mode_bits(want) {
-        ASKED.with_borrow_mut(|m| { m.remove(&(hwnd as isize)); }); // it took it: a later change may be asked again
+        ASKED.with_borrow_mut(|m| if let Some(e) = m.get_mut(&(hwnd as isize)) { e.2 = true });
     }
 }
 
@@ -133,6 +137,18 @@ pub(super) unsafe fn restore_taskbar() {
     }
     show_taskbar(saved.unwrap_or(ABS_ALWAYSONTOP as usize));
     forget_taskbar_state();
+}
+
+/// Explorer showed window `w` (EVENT_OBJECT_SHOW). One of its taskbars the bar replaces is hidden at once, before the
+/// next frame or so: left to the timers it stood over our bar for up to a second, and with Explorer showing it several
+/// times in a row (a capture overlay closing) the two blinked in turns. Only hides: no ask that lays Explorer out again.
+pub(super) unsafe fn keep_hidden(w: HWND) {
+    let mut class = [0u16; 32];
+    let n = GetClassNameW(w, class.as_mut_ptr(), 32).max(0) as usize;
+    let taskbar = matches!(String::from_utf16_lossy(&class[..n]).as_str(), "Shell_TrayWnd" | "Shell_SecondaryTrayWnd");
+    if taskbar && !CLOSING.load(Relaxed) && ours_to_hide().contains(&w) && IsWindowVisible(w) != 0 {
+        ShowWindowAsync(w, SW_HIDE); // never wait for a busy Explorer from inside an event
+    }
 }
 
 // explorer re-shows its taskbar on hover / restart; hide it again

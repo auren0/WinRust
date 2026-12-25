@@ -2,6 +2,7 @@
 
 use super::*;
 use super::wnd::proc;
+use super::settle::{settled_covers, stand_at};
 
 /// The bar's rectangle on the monitor `m` in real pixels: the window is per-monitor aware.
 pub(super) unsafe fn real_bar(m: [i32; 4]) -> [i32; 4] {
@@ -170,7 +171,7 @@ pub(crate) unsafe fn sync() {
             }
             apply_opacity(w);
             let b = real_bar(m);
-            SetWindowPos(w, HWND_TOPMOST, b[0], b[1], b[2] - b[0], b[3] - b[1], SWP_NOACTIVATE);
+            stand_at(w, b);
             set_work_area(rect(work(m, strip(m, b), at_top())));
             InvalidateRect(w, null(), 0);
         }
@@ -219,7 +220,7 @@ pub(crate) unsafe fn update(main: HWND) {
         return;
     }
     per_monitor(|| {
-        let covered = fullscreen_monitors(main);
+        let covered = settled_covers(fullscreen_monitors(main));
         let mut pt = POINT { x: 0, y: 0 };
         GetCursorPos(&mut pt);
         for (w, m) in list {

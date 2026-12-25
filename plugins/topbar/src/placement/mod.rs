@@ -72,12 +72,14 @@ pub(super) unsafe fn place(hwnd: HWND) {
     let dwm = DwmSetWindowAttribute(hwnd, 33, &corner as *const i32 as _, 4) == 0;
     mac_glass(hwnd);
     SetWindowRgn(hwnd, if dock() && !style().square() && !dwm { CreateRoundRectRgn(0, 0, w + 1, bar_h() + 1, bar_h(), bar_h()) } else { null_mut() }, 1);
-    if vert() {
-        SetWindowPos(hwnd, HWND_TOPMOST, bar_x(), my, bar_h(), cy, SWP_NOACTIVATE | SWP_NOZORDER);
-    } else {
-        // SWP_NOZORDER: the bar is topmost from its creation on. Raising it again here (this runs on every display change, which
-        // a game switching into fullscreen causes) put it over the game and knocked that out of fullscreen, in a loop.
-        SetWindowPos(hwnd, HWND_TOPMOST, x, bar_y(), w, bar_h(), SWP_NOACTIVATE | SWP_NOZORDER);
+    let (x, y, w, h) = if vert() { (bar_x(), my, bar_h(), cy) } else { (x, bar_y(), w, bar_h()) };
+    let mut at: RECT = zeroed();
+    GetWindowRect(hwnd, &mut at);
+    // only when something differs. SWP_NOZORDER: the bar is topmost from its creation on. Raising it again here (this runs
+    // on every display change, which a game switching into fullscreen causes) put it over the game and knocked that out of
+    // fullscreen, in a loop.
+    if (at.left, at.top, at.right - at.left, at.bottom - at.top) != (x, y, w, h) {
+        SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_NOZORDER);
     }
     InvalidateRect(hwnd, null(), 0);
     second::sync();

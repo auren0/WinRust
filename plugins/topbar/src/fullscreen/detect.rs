@@ -178,7 +178,7 @@ pub(super) unsafe fn fg_covers(bar: HWND) -> Option<RECT> {
         || [
             "snippingtool.exe", "screenclippinghost.exe", "snipaste.exe", "pixpin.exe", "fscapture.exe",
             "greenshot.exe", "sharex.exe", "screentogif.exe", "flameshot.exe", "winshuncapture.exe",
-            "picpick.exe",
+            "picpick.exe", "screensketch.exe", "lightshot.exe",
         ].contains(&file);
     let exs = GetWindowLongW(fg, GWL_EXSTYLE) as u32;
     // QQ's screenshot overlay and its layers: topmost, no taskbar button, styles change while selecting (#2566)

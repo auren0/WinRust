@@ -54,6 +54,7 @@ unsafe fn show_preview_inner(btn: i32, cx: i32, pinned: bool, mut wins: Vec<HWND
     PV_BTN.set(btn);
     PV_AWAY.set(0);
     PV_HOLD.set(hold);
+    GetAsyncKeyState(VK_ESCAPE as i32); // forget an Esc pressed before these previews came up
     layout_cards(pv, cards, cx);
     SetTimer(pv, 1, if pinned { 50 } else { 150 }, None); // hides it once the pointer has left (or the user clicks away when pinned)
     // Refresh SMTC in the background so media controls work even when Dynamic Island / Quick Settings haven't polled yet.
@@ -91,13 +92,19 @@ unsafe fn layout_with_media(pv: HWND, cards: Vec<PreviewCard>, cx: i32, media: V
     SetWindowRgn(pv, CreateRoundRectRgn(0, 0, w + 1, h + 1, rr(18), rr(18)), 1);
     if let Some((bar, _)) = other {
         let x = (cx - w / 2).min(ml + scw - w - sc(4)).max(ml + sc(4));
-        SetWindowPos(pv, HWND_TOPMOST, x, if at_top() { bar.bottom + sc(6) } else { bar.top - h - sc(6) }, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        crate::shared::show_painted(pv, || {
+            SetWindowPos(pv, HWND_TOPMOST, x, if at_top() { bar.bottom + sc(6) } else { bar.top - h - sc(6) }, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        });
     } else if vert() {
         let y = (cx - h / 2).min(mt + sch - h - sc(4)).max(mt + sc(4));
-        SetWindowPos(pv, HWND_TOPMOST, side_x(w), y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        crate::shared::show_painted(pv, || {
+            SetWindowPos(pv, HWND_TOPMOST, side_x(w), y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        });
     } else {
         let x = (cx - w / 2).min(ml + scw - w - sc(4)).max(ml + sc(4));
-        SetWindowPos(pv, HWND_TOPMOST, x, if at_top() { mt + bar_h() - bar_off() + sc(6) } else { bar_top() + bar_off() - h - sc(6) }, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        crate::shared::show_painted(pv, || {
+            SetWindowPos(pv, HWND_TOPMOST, x, if at_top() { mt + bar_h() - bar_off() + sc(6) } else { bar_top() + bar_off() - h - sc(6) }, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        });
     }
     let (thumbs, icons) = register_pv_cards(pv, &cards, &rects, &media);
     if PV_GEN.get() == epoch {
@@ -195,7 +202,7 @@ pub(crate) unsafe extern "system" fn pv_proc(hwnd: HWND, msg: u32, wp: WPARAM, l
                 inside,
                 on_btn: if PV_BAR.get().is_null() { HOT.get() == PV_BTN.get() } else { crate::second::hovered() == (PV_BAR.get(), PV_BTN.get()) },
                 down: hold != PreviewHold::Hover && mouse_down(),
-                esc: hold != PreviewHold::Hover && GetAsyncKeyState(VK_ESCAPE as i32) < 0,
+                esc: GetAsyncKeyState(VK_ESCAPE as i32) != 0, // also a tap that fell between two ticks
                 fly_open: fly::any_open(),
                 fg: if hold != PreviewHold::Hover { GetForegroundWindow() as isize } else { 0 },
             };
